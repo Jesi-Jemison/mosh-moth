@@ -6,7 +6,7 @@ import {normaliseMemory} from './memories.mjs';
 import {normaliseActs} from './music.mjs';
 export const STATUSES = ['Interested','Presale','Tickets bought','Attending','Attended','Cancelled / postponed'];
 export const CITIES = ['Sydney','Melbourne','Brisbane','Perth','Adelaide','Canberra','Hobart','Darwin','Gold Coast','Newcastle'];
-export const FIELDS = ['artist','tour','supports','date','dateText','time','venue','city','status','paid','faceValue','targetPrice','cheapestSeen','presaleCode','presaleDate','saleDate','ticketUrl','tixelUrl','whoWith','rating','notes','source','sourceUrl','createdAt','updatedAt','lastChecked','provider','bookingRef','seat','quantity','ticketAccessUrl','headline','genre','eventUrl','posterUrl','posterSourceUrl','posterKind','setlistUrl','researchNotes','researchSources','researchCheckedAt','researchStatus','acts'];
+export const FIELDS = ['artist','tour','supports','date','dateText','time','venue','city','status','paid','faceValue','targetPrice','cheapestSeen','presaleCode','presaleDate','saleDate','ticketUrl','tixelUrl','whoWith','rating','notes','source','sourceUrl','createdAt','updatedAt','lastChecked','provider','bookingRef','seat','quantity','ticketAccessUrl','headline','genre','eventUrl','posterUrl','posterSourceUrl','posterKind','setlistUrl','customSetlist','setTimes','setlistPlaylistUrl','researchNotes','researchSources','researchCheckedAt','researchStatus','acts'];
 export const DEFAULT_SETTINGS = { defaultCity:'Sydney', currency:'AUD', bargainPercent:20 };
 export const uid = () => crypto.randomUUID();
 export const emptyState = () => ({schema:3, vault:[], watchlist:[], settings:{...DEFAULT_SETTINGS}});
@@ -34,7 +34,7 @@ export function normaliseGig(row) {
   if(row.memory!==undefined)g.memory=normaliseMemory(row.memory);
   g.acts = normaliseActs(row.acts);
   g.posterKind = ['official-event','official-tour','commemorative'].includes(g.posterKind) ? g.posterKind : 'commemorative';
-  for (const k of ['ticketUrl','tixelUrl','sourceUrl','ticketAccessUrl','eventUrl','posterUrl','posterSourceUrl','setlistUrl']) g[k] = safeUrl(g[k]);
+  for (const k of ['ticketUrl','tixelUrl','sourceUrl','ticketAccessUrl','eventUrl','posterUrl','posterSourceUrl','setlistUrl','setlistPlaylistUrl']) g[k] = safeUrl(g[k]);
   for (const k of ['paid','faceValue','targetPrice','cheapestSeen']) {
     if (g[k] && (!Number.isFinite(Number(g[k])) || Number(g[k]) < 0)) g[k] = '';
   }
@@ -42,6 +42,7 @@ export function normaliseGig(row) {
   g.rating = g.rating && Number(g.rating) >= 1 && Number(g.rating) <= 5 ? String(Number(g.rating)) : '';
   g.createdAt ||= new Date().toISOString();
   g.updatedAt ||= g.createdAt;
+  if(g.setlistPlaylistUrl&&!/^https:\/\/open\.spotify\.com\/playlist\/[A-Za-z0-9]+(?:\?|$)/.test(g.setlistPlaylistUrl))throw Error('Use a Spotify playlist link.');
   return g;
 }
 const fold = s => text(s).replace(/\s+/g,' ').toLowerCase();
