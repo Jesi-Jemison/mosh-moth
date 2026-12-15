@@ -1,0 +1,22 @@
+# Mosh Moth roadmap
+
+## Available in 0.1
+
+- Show capture, watchlist, ticket wallet, gig log, attendance and private media.
+- Australian city and venue discovery, approved venue records, private placements and Jesi Spot preferences.
+- Month, week and list calendars, independent intentions, decision groups, conflicts and availability.
+- File exports and revocable hosted ICS, RSS and JSON feeds. Private feeds use explicit publication and manual snapshot refresh.
+- Device exports, encrypted backups and private Jesicat account support.
+- Dispatch database support for confirmation, unsubscribe and deduplicated delivery. Public signup and outbound delivery are inactive.
+
+## In progress
+
+- Verify refresh and cancellation in native calendar clients and confirm supported subscription instructions.
+- Add consent-based invitations and linked companions with owner and recipient acceptance checks.
+- Complete Dispatch signup and test one approved recipient once the sender and provider are ready.
+- Continue venue curation, Locus canonical IDs and source attribution for richer listings.
+- Verify approved off-device backups and recovery while preserving the local wallet.
+
+## Provider dependencies
+
+Ticketmaster discovery depends on approval and a configured key. Curation, manual discovery, existing watchlists and calendar planning can continue independently. Keep Concert Watch responsibilities in its existing service.

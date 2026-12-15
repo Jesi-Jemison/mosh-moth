@@ -1,0 +1,3 @@
+.bullet-share-overlay { position:fixed;inset:3vh 3vw;z-index:99999;overflow:auto;padding:24px;background:#171923;color:#fff;border:2px solid #aaa;border-radius:16px;font:16px system-ui; }
+.bullet-share-choice{display:block;padding:8px}.bullet-share-send{margin:16px}
+.bullet-share-overlay button {color:#fff;background:#34384c;padding:12px;border:1px solid #aaa;border-radius:8px;font:inherit}

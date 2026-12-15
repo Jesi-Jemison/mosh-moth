@@ -1,0 +1,21 @@
+{
+  "name": "mosh-moth",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A personal gig vault and ticket wallet. Hunt. Stalk. Yoink.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test",
+    "check": "node scripts/check.mjs",
+    "test:ui": "node --experimental-vm-modules scripts/ui-smoke.mjs"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "^6.2.4",
+    "jsdom": "^27.2.0"
+  }
+}
