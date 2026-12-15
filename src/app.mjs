@@ -1,5 +1,5 @@
 import {accountRequest as catalogueRequest} from './cloud.mjs';
-import {parseEventSetlist,parseEventTimes,playlistRows,reviewSpotifyTracks} from './event-setlist.mjs';
+import {parseEventSetlist,parseEventTimes,playlistRows,reviewSpotifyTracks,formatSetlistFmCandidate} from './event-setlist.mjs';
 import {spotifyAuthorization,spotifyToken,playlistTrackUris,createSpotifyEventPlaylist} from './spotify-playlist.mjs';
 import {hostedControls,bindHostedControls} from './hosted-calendar.mjs';
 import {normaliseCalendarDetails,calendarEntries,busyEntries,serializeCalendar,serializeRss,calendarDescription} from './calendar-sharing.mjs';
@@ -739,8 +739,8 @@ document.addEventListener('click',async ev=>{
  const [day,month,year]=String(candidate.eventDate||'').split('-');const fold=v=>String(v||'').trim().toLowerCase().replace(/\s+/g,' ');
  if(g.date!==[year,month,day].join('-')||fold(g.artist)!==fold(candidate.artist?.name)||fold(g.venue)!==fold(candidate.venue?.name))throw Error('Artist, date and venue must match before saving. Review this candidate manually.');
  if(g.customSetlist)throw Error('Your manual setlist is preserved. Copy any additional songs through Edit show.');
- const songs=(candidate.sets?.set||[]).flatMap(set=>[...(set.encore?['Encore '+set.encore]:[]),...(set.song||[]).map(song=>song.name).filter(Boolean)]);
- const next=structuredClone(state),row=next.vault.find(g=>g.id===currentGig);row.customSetlist=songs.join('\n');row.setlistUrl=candidate.url;row.updatedAt=new Date().toISOString();await commit(next);toast('Reviewed setlist saved.');detail(currentGig);break;}
+ const setlist=formatSetlistFmCandidate(candidate);
+ const next=structuredClone(state),row=next.vault.find(g=>g.id===currentGig);row.customSetlist=setlist;row.setlistUrl=candidate.url;row.updatedAt=new Date().toISOString();await commit(next);toast('Reviewed setlist saved.');detail(currentGig);break;}
  case 'save-discovered':{const event=discovery[Number(target.dataset.index)];if(!event)break;const g=normaliseGig({...event,id:uid(),status:'Interested',notes:[event.lineup?'Listed artists (roles unconfirmed): '+event.lineup:'',event.info,'Source checked: '+event.checkedAt].filter(Boolean).join('\n'),faceValue:event.currency===state.settings.currency?(event.priceMin??''):'',cheapestSeen:event.currency===state.settings.currency?(event.priceMin??''):''});if(state.vault.some(x=>sameGig(x,g)))throw new Error('This show is already in your vault.');const next=structuredClone(state);next.vault.push(g);await commit(next);toast('Show saved to your vault.');break;}
 case 'edit':closeModal();editGig(id);break;case 'detail':closeModal();detail(id);break;case 'setlist-search':await lookupSetlist(id,target);break;case 'close':closeModal();break;
  case 'filter':filter=target.dataset.value;render();break;

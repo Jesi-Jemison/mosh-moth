@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseEventSetlist,parseEventTimes,playlistRows,reviewSpotifyTracks} from '../src/event-setlist.mjs';
+import {parseEventSetlist,parseEventTimes,playlistRows,reviewSpotifyTracks,formatSetlistFmCandidate} from '../src/event-setlist.mjs';
 import {playlistTrackUris,createSpotifyEventPlaylist} from '../src/spotify-playlist.mjs';
 
 test('multiple acts, covers and encores retain ordered playlist identity',()=>{
@@ -10,6 +10,16 @@ test('multiple acts, covers and encores retain ordered playlist identity',()=>{
   ['Support','First',false],['Headliner','Second',false],['Headliner','Final',true]]);
  assert.equal(playlistRows(text)[1].query,'Second Original Artist');
  assert.match(playlistRows(text)[1].spotifySearch,/open.spotify.com\/search\/Second%20Original%20Artist/);
+});
+test('a reviewed setlist.fm result becomes editable songs, covers and encore',()=>{
+ const sourced={artist:{name:'Headliner'},sets:{set:[
+  {song:[{name:'Opening Song'},{name:'Cover Song',cover:{name:'Original Artist'}}]},
+  {encore:1,song:[{name:'Final Song'}]}
+ ]}};
+ const value=formatSetlistFmCandidate(sourced);
+ assert.equal(value,'Act: Headliner\nOpening Song\nCover Song (cover: Original Artist)\nEncore:\nFinal Song');
+ assert.deepEqual(parseEventSetlist(value).map(song=>[song.title,song.encore]),[['Opening Song',false],['Cover Song',false],['Final Song',true]]);
+ assert.throws(()=>formatSetlistFmCandidate({artist:{name:'Headliner'},sets:{set:[]}}),/no songs/);
 });
 
 test('playlist review preserves song order and unmatched blanks',()=>{
