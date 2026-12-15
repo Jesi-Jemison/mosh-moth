@@ -1,6 +1,7 @@
 import {accountRequest as catalogueRequest} from './cloud.mjs';
 import {parseEventSetlist,parseEventTimes,playlistRows,reviewSpotifyTracks,formatSetlistFmCandidate} from './event-setlist.mjs';
 import {spotifyAuthorization,spotifyToken,playlistTrackUris,createSpotifyEventPlaylist} from './spotify-playlist.mjs';
+import {catalogueTimeSuggestion,sameCatalogueShow} from './catalogue-times.mjs';
 import {hostedControls,bindHostedControls} from './hosted-calendar.mjs';
 import {normaliseCalendarDetails,calendarEntries,busyEntries,serializeCalendar,serializeRss,calendarDescription} from './calendar-sharing.mjs';
 import {MAX_ARCHIVE_BYTES,isEncryptedBackup,encryptBackup,decryptBackup} from './encrypted-backup.mjs';
@@ -672,7 +673,17 @@ function bindForms(){
    if(catalogueHasNext)catalogueCursors.push(rows.at(-1).id);
    trigger.textContent=catalogueHasNext?'Next 100 shows':'Reload upcoming shows';
    previous.hidden=page===0;$('#catalogue-page').textContent=rows.length?`Page ${page+1} · shows ${page*100+1}–${page*100+rows.length}`:'No more shows';
-   discovery=(data.events||[]).map(row=>{const l=row.listings?.[0]||{},v=venueRegister.find(v=>v.id===row.venue_id);return {artist:l.artist||'Untitled event',date:row.local_date||'',time:row.local_time||'',venue:v?.name||row.venue_id,city:v?.city||'Sydney',source:'Official venue catalogue',sourceUrl:l.url||'',ticketUrl:l.url||'',checkedAt:l.checked||'',info:row.match_issue||''};}); box.innerHTML=(data.events||[]).map((row,index)=>{const listing=row.listings?.[0]||{};return '<article class="panel"><h3>'+e(listing.artist||'Untitled event')+'</h3><p>'+e(row.local_date||'')+' · '+e(row.local_time||'')+'</p><p>'+e(row.match_issue||'')+'</p>'+external(listing.url,'View official listing','secondary')+button('Save show','save-discovered','primary',`data-index="${index}"`)+'</article>';}).join('')||'<p>No upcoming collected listings available.</p>';
+   discovery=rows.map(row=>{
+    const listing=row.listings?.[0]||{},venue=venueRegister.find(v=>v.id===row.venue_id);
+    const name=venue?.name||row.venue_id;
+    return {artist:listing.artist||'Untitled event',date:row.local_date||'',time:row.local_time||'',venue:name,city:venue?.city||'Sydney',source:'Official venue catalogue',sourceUrl:listing.url||'',ticketUrl:listing.url||'',checkedAt:listing.checked||'',info:row.match_issue||'',listedStart:catalogueTimeSuggestion(row,name)};
+   });
+   box.innerHTML=rows.map((row,index)=>{
+    const listing=row.listings?.[0]||{},event=discovery[index];
+    const existing=state.vault.find(g=>sameCatalogueShow(g,event.listedStart));
+    const timeAction=existing&&!existing.setTimes&&event.listedStart?button('Add sourced listed time','save-catalogue-time','secondary',`data-index="${index}" data-id="${e(existing.id)}"`):'';
+    return '<article class="panel"><h3>'+e(listing.artist||'Untitled event')+'</h3><p>'+e(row.local_date||'')+' · '+e(row.local_time||'')+'</p><p>'+e(row.match_issue||'')+'</p>'+external(listing.url,'View official listing','secondary')+(existing?'<p class="footnote">Already in your vault.</p>':button('Save show','save-discovered','primary',`data-index="${index}"`))+timeAction+'</article>';
+   }).join('')||'<p>No upcoming collected listings available.</p>';
   }catch(err){box.textContent=err.message;}finally{trigger.disabled=false;previous.disabled=false;}
  }
  $('#load-catalogue')?.addEventListener('click',()=>loadCatalogue(catalogueHasNext?cataloguePage+1:0));
@@ -741,7 +752,16 @@ document.addEventListener('click',async ev=>{
  if(g.customSetlist)throw Error('Your manual setlist is preserved. Copy any additional songs through Edit show.');
  const setlist=formatSetlistFmCandidate(candidate);
  const next=structuredClone(state),row=next.vault.find(g=>g.id===currentGig);row.customSetlist=setlist;row.setlistUrl=candidate.url;row.updatedAt=new Date().toISOString();await commit(next);toast('Reviewed setlist saved.');detail(currentGig);break;}
- case 'save-discovered':{const event=discovery[Number(target.dataset.index)];if(!event)break;const g=normaliseGig({...event,id:uid(),status:'Interested',notes:[event.lineup?'Listed artists (roles unconfirmed): '+event.lineup:'',event.info,'Source checked: '+event.checkedAt].filter(Boolean).join('\n'),faceValue:event.currency===state.settings.currency?(event.priceMin??''):'',cheapestSeen:event.currency===state.settings.currency?(event.priceMin??''):''});if(state.vault.some(x=>sameGig(x,g)))throw new Error('This show is already in your vault.');const next=structuredClone(state);next.vault.push(g);await commit(next);toast('Show saved to your vault.');break;}
+ case 'save-catalogue-time':{
+  const event=discovery[Number(target.dataset.index)],suggestion=event?.listedStart,g=state.vault.find(row=>row.id===id);
+  if(!sameCatalogueShow(g,suggestion)||g.setTimes)throw Error('The show changed or already has set times. Review it manually.');
+  parseEventTimes(suggestion.setTimes);
+  const next=structuredClone(state),row=next.vault.find(item=>item.id===id);
+  row.setTimes=suggestion.setTimes;
+  row.researchSources=[...new Set([...String(row.researchSources||'').split('\n').filter(Boolean),suggestion.sourceUrl])].join('\n');
+  row.updatedAt=new Date().toISOString();await commit(next);render();toast('Sourced listed time added. Your other show details were preserved.');break;
+ }
+ case 'save-discovered':{const event=discovery[Number(target.dataset.index)];if(!event)break;const g=normaliseGig({...event,id:uid(),status:'Interested',setTimes:event.listedStart?.setTimes||'',researchSources:event.listedStart?.sourceUrl||'',notes:[event.lineup?'Listed artists (roles unconfirmed): '+event.lineup:'',event.info,'Source checked: '+event.checkedAt].filter(Boolean).join('\n'),faceValue:event.currency===state.settings.currency?(event.priceMin??''):'',cheapestSeen:event.currency===state.settings.currency?(event.priceMin??''):''});if(state.vault.some(x=>sameGig(x,g)))throw new Error('This show is already in your vault.');const next=structuredClone(state);next.vault.push(g);await commit(next);toast('Show saved to your vault.');break;}
 case 'edit':closeModal();editGig(id);break;case 'detail':closeModal();detail(id);break;case 'setlist-search':await lookupSetlist(id,target);break;case 'close':closeModal();break;
  case 'filter':filter=target.dataset.value;render();break;
  case 'favorite':{const next=structuredClone(state),g=next.vault.find(g=>g.id===id);g.favorite=!g.favorite;await commit(next);render();break;}

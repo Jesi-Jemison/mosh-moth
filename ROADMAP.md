@@ -3,7 +3,7 @@
 ## Available in 0.1
 
 - Show capture, watchlist, ticket wallet, gig log, attendance and private media.
-- Event setlist editor with acts, covers and encores; advertised/actual set times; ordered Spotify track review and event/poster playlist links. A reviewed setlist.fm result saves in the editable act/encore/cover format, and exact-event research import can suggest a sourced setlist and set times into empty fields, preserving manual entries.
+- Event setlist editor with acts, covers and encores; advertised/actual set times; ordered Spotify track review and event/poster playlist links. A reviewed setlist.fm result saves in the editable act/encore/cover format. Exact-event research import can suggest a sourced setlist and set times into empty fields. Hunt can add an official listing's advertised time, labelled “Listed time”, to a new or exactly matched show with empty set times. Manual entries are preserved.
 - Australian city and venue discovery, approved venue records, private placements and Jesi Spot preferences.
 - Month, week and list calendars, independent intentions, decision groups, conflicts and availability.
 - File exports and revocable hosted ICS, RSS and JSON feeds. Private feeds use explicit publication and manual snapshot refresh.
