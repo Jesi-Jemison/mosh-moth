@@ -14,7 +14,7 @@
 
 ## In progress
 
-- Register a Spotify developer application and exact production redirect URI; implement user PKCE authorization and private playlist creation from the reviewed track list. Track review currently uses manually pasted Spotify track links; unmatched songs remain visible.
+- Register a Spotify developer application and exact production redirect URI, then set `SPOTIFY_CLIENT_ID` and `SPOTIFY_REDIRECT_URI` in Mosh Moth production. The PKCE authorization and private playlist creation flow is implemented, but cannot be tested with a real user token until the app is registered and the user authorizes it. Track review uses manually pasted Spotify track links; every song must be matched before creation.
 
 - Verify refresh and cancellation in native calendar clients and confirm supported subscription instructions.
 - Add consent-based invitations and linked companions with owner and recipient acceptance checks.
