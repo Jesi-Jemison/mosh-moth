@@ -38,3 +38,16 @@ export function playlistRows(value, defaultAct = '') {
     query: `${song.title} ${song.coverArtist || song.act}`,
     spotifySearch: 'https://open.spotify.com/search/' + encodeURIComponent(`${song.title} ${song.coverArtist || song.act}`)}));
 }
+
+export function reviewSpotifyTracks(setlist, links, defaultAct = '') {
+  const songs=playlistRows(setlist,defaultAct);
+  const rows=String(links||'').split(/\r?\n/).map(line);
+  if(rows.length>songs.length && rows.slice(songs.length).some(Boolean))
+    throw Error('There are more Spotify links than setlist songs.');
+  return songs.map((song,index)=>{
+    const link=rows[index]||'';
+    if(link && !/^https:\/\/open\.spotify\.com\/track\/[A-Za-z0-9]+(?:\?.*)?$/.test(link))
+      throw Error(`Song ${index+1} needs a Spotify track URL or a blank line.`);
+    return {...song,trackUrl:link};
+  });
+}
