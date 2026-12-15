@@ -1,5 +1,6 @@
 import {accountRequest as catalogueRequest} from './cloud.mjs';
 import {parseEventSetlist,parseEventTimes,playlistRows,reviewSpotifyTracks} from './event-setlist.mjs';
+import {spotifyAuthorization,spotifyToken,playlistTrackUris,createSpotifyEventPlaylist} from './spotify-playlist.mjs';
 import {hostedControls,bindHostedControls} from './hosted-calendar.mjs';
 import {normaliseCalendarDetails,calendarEntries,busyEntries,serializeCalendar,serializeRss,calendarDescription} from './calendar-sharing.mjs';
 import {MAX_ARCHIVE_BYTES,isEncryptedBackup,encryptBackup,decryptBackup} from './encrypted-backup.mjs';
@@ -26,6 +27,7 @@ const button=(label,action,cls='',extra='')=>`<button type="button" data-action=
 const external=(url,label,cls='')=>safeUrl(url)?`<a class="${cls}" href="${e(safeUrl(url))}" target="_blank" rel="noopener noreferrer">${e(label)} <span aria-hidden="true">↗</span></a>`:'';
 const nav=[['shows','My Shows','moth'],['wallet','Ticket Wallet','ticket'],['calendar','Calendar','calendar'],['venues','Venues','city'],['media','Media Vault','moth'],['hunt','Discover','hunt'],['log','Gig Log','calendar'],['watch','Watchlist','watch'],['settings','Settings','settings'],['roadmap','Roadmap','calendar']];
 let state,tickets,view=location.hash.slice(1)||'shows',query='',filter='upcoming',sort='date',currentGig=null,currentWatch=null,previewUrl='',toastTimer,lastFocus=null,saving=false;
+let spotifyAccessToken='';
 let logQuery='', venueQuery='', mediaQuery='', mediaFavorites=false;
 let calendarDay=todayKey(),calendarMode='month',calendarFilters={},dashboardYear=todayKey().slice(0,4),editBaseline=null,watchBaseline=null;
 const countTickets=id=>(state.assets||tickets).filter(t=>t.gigId===id&&(!t.kind||t.kind==='ticket')).length;
@@ -285,7 +287,7 @@ function calendarDetailsFields(gig){
  <p class="footnote">Add a source for any biography or album you include.</p></details>`;
 }
 function playlistPreview(g){
- try {const rows=reviewSpotifyTracks(g.customSetlist,g.setlistTracks,g.artist);return '<section class="panel"><h3>Prepare event playlist</h3><p>Review each song and its artist on Spotify. Covers search for the original artist. Add your finished playlist URL when editing this show.</p><ol>'+rows.map(row=>'<li>'+e(row.act)+' · '+e(row.title)+(row.encore?' (encore)':'')+' '+external(row.trackUrl||row.spotifySearch,row.trackUrl?'Matched track':'Find track on Spotify','text-button')+'</li>').join('')+'</ol></section>';}
+ try {const rows=reviewSpotifyTracks(g.customSetlist,g.setlistTracks,g.artist);return '<section class="panel"><h3>Prepare event playlist</h3><p>Review each song and its artist on Spotify. Covers search for the original artist. Match every track before creating a private playlist, or add your existing playlist URL in Edit show.</p><ol>'+rows.map(row=>'<li>'+e(row.act)+' · '+e(row.title)+(row.encore?' (encore)':'')+' '+external(row.trackUrl||row.spotifySearch,row.trackUrl?'Matched track':'Find track on Spotify','text-button')+'</li>').join('')+'</ol>'+(!g.setlistPlaylistUrl?button('Create private Spotify playlist','create-setlist-playlist','secondary',`data-id="${e(g.id)}"`):'')+'</section>';}
  catch{return '<p class="notice">Add an Act: line before each act to prepare a playlist.</p>';}
 }
 function showArchive(g){
@@ -706,6 +708,27 @@ document.addEventListener('click',async ev=>{
  case 'venue-detail':closeModal();venueDetail(id);break;
  case 'placement-edit':editPlacement(id,target.dataset.position);break;
  case 'research-import':researchImport();break;
+ case 'create-setlist-playlist':{
+  const gig=state.vault.find(g=>g.id===id);if(!gig)break;
+  if(!spotifyAccessToken){
+   playlistTrackUris(gig);
+   const response=await fetch('/api/spotify-config'),config=await response.json();
+   if(!config.configured)throw Error('Spotify needs a developer app Client ID and the registered Mosh Moth redirect URI.');
+   const auth=await spotifyAuthorization(config.clientId,config.redirectUri);
+   sessionStorage.setItem('mosh.spotify.pending',JSON.stringify({verifier:auth.verifier,state:auth.state,gigId:id,redirectUri:config.redirectUri,clientId:config.clientId}));
+   location.assign(auth.url);break;
+  }
+  const before=JSON.stringify(gig),scope=vault.scope;
+  target.disabled=true;
+  try{const url=await createSpotifyEventPlaylist(gig,spotifyAccessToken);
+   if(vault.scope!==scope||JSON.stringify(state.vault.find(g=>g.id===id))!==before)throw Object.assign(Error('This show changed while creating the playlist. Add the playlist link through Edit show.'),{playlistUrl:url});
+   const next=structuredClone(state),row=next.vault.find(g=>g.id===id);row.setlistPlaylistUrl=url;row.updatedAt=new Date().toISOString();
+   try{await commit(next);}catch(error){error.playlistUrl=url;throw error;}
+   toast('Spotify playlist created and linked to this show.');detail(id);
+  }catch(error){if(error.playlistUrl)openModal(modalHead('Playlist created on Spotify')+`<p>The playlist was created, but the link could not be saved to this show. Copy it into Edit show.</p>${external(error.playlistUrl,'Open playlist','primary')}<p class="footnote">${e(error.playlistUrl)}</p>`);else throw error;}
+  finally{target.disabled=false;}
+  break;
+ }
  case 'load-player':await loadPlayer(target);break;
  case 'load-player-fallback':target.dataset.fallback='1';await loadPlayer(target);break;
  case 'log-import':logImport();break;
@@ -799,3 +822,18 @@ window.addEventListener('pagehide',()=>{for(const url of posterUrls.values())URL
 // Account caches stay hidden until the shared session is verified on each load.
 const rememberedAccount=localStorage.getItem('mosh.account.workspace');
 if(rememberedAccount){try{const info=await vault.accountInfo();if(info.accountId===rememberedAccount){await vault.useAccount();render();}else {localStorage.removeItem('mosh.account.workspace');toast('Account workspace closed. Sign in to reopen it.');}}catch{toast('Account unavailable. Device vault is open; sign in to reopen the account workspace.');}}
+if(location.search.includes('code=')||location.search.includes('error=')){
+ const params=new URLSearchParams(location.search),savedPending=sessionStorage.getItem('mosh.spotify.pending');
+ sessionStorage.removeItem('mosh.spotify.pending');
+ history.replaceState(null,'',location.pathname+location.hash);
+ try{
+  const pending=savedPending?JSON.parse(savedPending):null;
+  if(params.get('error'))throw Error('Spotify authorization was cancelled or declined.');
+  if(!pending||!params.get('state')||params.get('state')!==pending.state)throw Error('Spotify authorization state did not match. Try connecting again.');
+  const token=await spotifyToken({...pending,code:params.get('code')});
+  if(!token.access_token||!String(token.scope||'').split(' ').includes('playlist-modify-private'))throw Error('Spotify did not grant private playlist access.');
+  spotifyAccessToken=token.access_token;
+  if(state.vault.some(g=>g.id===pending.gigId))detail(pending.gigId);
+  toast('Spotify connected for this tab. Review the tracks, then create the playlist.');
+ }catch(error){toast(error.message);}
+}
