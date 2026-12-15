@@ -3,12 +3,12 @@
 ## Available in 0.1
 
 - Show capture, watchlist, ticket wallet, gig log, attendance and private media.
-- Event setlist editor with acts, covers and encores; advertised/actual set times; ordered Spotify track review and event/poster playlist links.
+- Event setlist editor with acts, covers and encores; advertised/actual set times; ordered Spotify track review and event/poster playlist links. Exact-event research import can suggest a sourced setlist and set times into empty fields, preserving manual entries.
 - Australian city and venue discovery, approved venue records, private placements and Jesi Spot preferences.
 - Month, week and list calendars, independent intentions, decision groups, conflicts and availability.
 - File exports and revocable hosted ICS, RSS and JSON feeds. Private feeds use explicit publication and manual snapshot refresh.
 - Device exports, encrypted backups and private Jesicat account support.
-- Daily official-source collection on Jesicat Platform, with archived evidence and a separate signed-in catalogue RPC. See the [operations guide](docs/CONCERT_COLLECTION.md) for current coverage.
+- Daily official-source collection on Jesicat Platform, with archived evidence and a separate signed-in catalogue RPC. Hunt has next/previous pages of 100 with a page range. See the [operations guide](docs/CONCERT_COLLECTION.md) for current coverage.
 - Read-only account vault preview in Settings for comparing device and account copies before recovery.
 - Dispatch database support for confirmation, unsubscribe and deduplicated delivery. Public signup and outbound delivery are inactive.
 
@@ -19,7 +19,7 @@
 - Verify refresh and cancellation in native calendar clients and confirm supported subscription instructions.
 - Add consent-based invitations and linked companions with owner and recipient acceptance checks.
 - Complete Dispatch signup and test one approved recipient once the sender and provider are ready.
-- Finish provider access and adapters for the remaining venue register, then connect the collected catalogue to Hunt. Hunt's on-demand Ticketmaster search is separate.
+- Finish provider access and adapters for the remaining venue register. Hunt's on-demand Ticketmaster search is separate.
 - Continue venue curation, Locus canonical IDs and source attribution for richer listings.
 - Verify approved off-device backups and recovery while preserving the local wallet.
 
