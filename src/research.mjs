@@ -1,5 +1,6 @@
 import {normaliseGig,validDate,safeUrl} from './data.mjs';
 import {normaliseActs} from './music.mjs';
+import {parseEventSetlist,parseEventTimes} from './event-setlist.mjs';
 const fold=v=>String(v||'').trim().toLocaleLowerCase().replace(/\s+/g,' ');
 export function previewResearch(vault,input){
   const rows=Array.isArray(input)?input:input?.shows;
@@ -13,10 +14,19 @@ export function previewResearch(vault,input){
     else if(fold(g.artist)!==fold(row.artist)||!validDate(row.date)||g.date!==row.date||fold(g.venue)!==fold(row.venue))error='Artist, date or venue changed; review the match';
     if(g)seen.add(g.id);
     const exact=['exact','exact-event','confirmed'].includes(row.matchStatus);
+    const sourceUrls=(row.sources||[]).map(x=>safeUrl(typeof x==='string'?x:x?.url)).filter(Boolean);
+    // Suggestions need an exact event match and an inspectable source. Invalid
+    // source text is left for manual review instead of entering the vault.
+    let suggestedSetlist='',suggestedTimes='';
+    if(exact&&sourceUrls.length){
+      try{if(row.customSetlist){parseEventSetlist(row.customSetlist,row.artist);suggestedSetlist=String(row.customSetlist).trim();}}catch{}
+      try{if(row.setTimes){parseEventTimes(row.setTimes);suggestedTimes=String(row.setTimes).trim();}}catch{}
+    }
     const candidate=normaliseGig({...g,artist:g?.artist||row.artist||'Unknown',
       eventUrl:exact?safeUrl(row.eventUrl):'',posterUrl:exact?safeUrl(row.posterUrl):'',posterSourceUrl:exact?safeUrl(row.posterSourceUrl):'',posterKind:exact&&row.posterUrl&&['official-event','official-tour'].includes(row.posterKind)?row.posterKind:'commemorative',setlistUrl:exact?safeUrl(row.setlistUrl):'',supports:exact?row.supports:'',genre:row.genre,
-      acts:normaliseActs(row.acts),researchStatus:row.matchStatus||'not-found',researchNotes:row.notes||'',researchSources:(row.sources||[]).map(x=>safeUrl(typeof x==='string'?x:x?.url)).filter(Boolean).join('\n'),researchCheckedAt:row.checkedAt||''});
-    const fields=['eventUrl','posterUrl','posterSourceUrl','setlistUrl','supports','genre','acts'];
+      customSetlist:suggestedSetlist,setTimes:suggestedTimes,
+      acts:normaliseActs(row.acts),researchStatus:row.matchStatus||'not-found',researchNotes:row.notes||'',researchSources:sourceUrls.join('\n'),researchCheckedAt:row.checkedAt||''});
+    const fields=['eventUrl','posterUrl','posterSourceUrl','setlistUrl','supports','genre','acts','customSetlist','setTimes'];
     const changes=fields.filter(k=>candidate[k]&&(Array.isArray(candidate[k])?candidate[k].length: true)&&!(Array.isArray(g?.[k])?g[k].length:g?.[k]));
     if(changes.includes('posterUrl'))changes.push('posterKind');
     return {gigId:g?.id||String(row.gigId||''),artist:row.artist,error,changes,candidate,exact};
