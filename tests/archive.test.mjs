@@ -29,6 +29,20 @@ test('research blocks wrong identity, non-attended rows and duplicates; conflict
 test('research rechecks identity and empty fields at save time',()=>{
  const g=gig(),p=previewResearch([g],[row()]);assert.equal(applyResearch([{...g,date:'2025-02-02'}],p).updated,0);const out=applyResearch([{...g,genre:'Edited after preview'}],p).vault[0];assert.equal(out.genre,'Edited after preview');
 });
+test('sourced event setlist and times fill blanks without replacing manual edits',()=>{
+ const suggestion=row({sources:['https://example.com/show'],customSetlist:'Act: Test Band\nOpening Song',setTimes:'Advertised | Doors | 19:00'});
+ const blank=gig();const preview=previewResearch([blank],[suggestion]);
+ assert(preview[0].changes.includes('customSetlist'));assert(preview[0].changes.includes('setTimes'));
+ const filled=applyResearch([blank],preview).vault[0];
+ assert.equal(filled.customSetlist,suggestion.customSetlist);assert.equal(filled.setTimes,suggestion.setTimes);
+ assert.equal(filled.researchSources,'https://example.com/show');
+ const manual=gig({customSetlist:'Act: Test Band\nMy Song',setTimes:'Actual | Test Band | 20:15'});
+ const kept=applyResearch([manual],previewResearch([manual],[suggestion])).vault[0];
+ assert.equal(kept.customSetlist,manual.customSetlist);assert.equal(kept.setTimes,manual.setTimes);
+ assert.equal(previewResearch([blank],[{...suggestion,sources:[]}])[0].changes.includes('setTimes'),false);
+ assert.equal(previewResearch([blank],[{...suggestion,matchStatus:'conflict'}])[0].changes.includes('customSetlist'),false);
+ assert.equal(previewResearch([blank],[{...suggestion,setTimes:'Doors at seven'}])[0].changes.includes('setTimes'),false);
+});
 test('Bandcamp resolves only allowlisted public pages and never follows redirects',async()=>{
  let calls=0;const fetcher=async()=>{calls++;return new Response('<meta name="bc-page-properties" content="{&quot;item_type&quot;:&quot;a&quot;,&quot;item_id&quot;:12345}">');};
  assert.equal(bandcampId('<div data-tralbum="{&quot;current&quot;:{&quot;type&quot;:&quot;track&quot;,&quot;id&quot;:42}}">').id,42);
