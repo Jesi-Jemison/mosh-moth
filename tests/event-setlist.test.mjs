@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseEventSetlist,parseEventTimes,playlistRows,reviewSpotifyTracks} from '../src/event-setlist.mjs';
+import {playlistTrackUris,createSpotifyEventPlaylist} from '../src/spotify-playlist.mjs';
 
 test('multiple acts, covers and encores retain ordered playlist identity',()=>{
  const text='Act: Support\nFirst\nAct: Headliner\nSecond (cover: Original Artist)\nEncore:\nFinal';
@@ -23,4 +24,16 @@ test('times distinguish advertised from actual and after midnight',()=>{
   {kind:'advertised',label:'Doors',time:'19:00'},
   {kind:'actual',label:'Headliner',time:'00:10 +1'}]);
  assert.throws(()=>parseEventTimes('Actual | Headliner | 25:00'),/Advertised/);
+});
+test('Spotify playlist uses only ordered, reviewed tracks and links the created result',async()=>{
+ const gig={id:'gig-1',artist:'Headliner',date:'2026-12-15',venue:'Test Venue',customSetlist:'Act: Headliner\nOne\nTwo',setlistTracks:'https://open.spotify.com/track/abc123\nhttps://open.spotify.com/track/def456'};
+ assert.deepEqual(playlistTrackUris(gig),['spotify:track:abc123','spotify:track:def456']);
+ const calls=[];
+ const fetcher=async(url,options)=>{calls.push({url,body:JSON.parse(options.body)});return Response.json(calls.length===1?{id:'playlist123',external_urls:{spotify:'https://open.spotify.com/playlist/playlist123'}}:{snapshot_id:'snapshot'}, {status:calls.length===1?201:200});};
+ assert.equal(await createSpotifyEventPlaylist(gig,'token',fetcher),'https://open.spotify.com/playlist/playlist123');
+ assert.equal(calls[0].body.public,false);
+ assert.deepEqual(calls[1].body.uris,['spotify:track:abc123','spotify:track:def456']);
+ assert.match(calls[1].url,/\/playlists\/playlist123\/items$/);
+ await assert.rejects(createSpotifyEventPlaylist({...gig,setlistTracks:'https://open.spotify.com/track/abc123\n'},'token',fetcher),/Match every/);
+ assert.equal(calls.length,2);
 });
