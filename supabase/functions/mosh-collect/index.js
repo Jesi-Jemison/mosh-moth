@@ -82,7 +82,7 @@ async function collect(src,rkey,autofollow) {
           ...parsed.pages.map((url)=>({url,adapter:item.adapter})),
           ...detail.map((entry)=>({url:entry.url,id:entry.id,
             ...(entry.artist?{listing:{artist:entry.artist,date:entry.date}}:{}),
-            adapter:({century:'century-detail',arena:'arena-detail',tiktok:'tiktok-detail',opera:'opera-detail','oztix-list':'oztix-detail'})[item.adapter] || 'structured'})),
+            adapter:({century:'century-detail',arena:'arena-detail',tiktok:'tiktok-detail',opera:'opera-detail',state:'state-detail','oztix-list':'oztix-detail'})[item.adapter] || 'structured'})),
         ];
         for (const next of additions) {
           if (known.has(next.url)) continue;

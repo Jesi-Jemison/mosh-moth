@@ -11,18 +11,18 @@ Mosh Moth collects official Sydney listings on the existing Jesicat Platform Sup
 
 ## Verified coverage on 15 December 2026
 
-All 25 repository venue IDs are registered, with 50 venue and ticketing entries. Nine sources completed a full run: Crowbar Sydney's branded Oztix calendar, Enmore Theatre, Factory Theatre, Manning Bar, Metro Theatre, Roundhouse, Sydney Opera House, TikTok Entertainment Centre and Afterpay Arena. Afterpay Arena completed under the corrected parser and Factory Theatre completed from a saved checkpoint.
+All 25 repository venue IDs are registered, with 50 venue and ticketing entries. Ten sources completed a full run: Crowbar Sydney's branded Oztix calendar, Enmore Theatre, Factory Theatre, Manning Bar, Metro Theatre, Roundhouse, State Theatre, Sydney Opera House, TikTok Entertainment Centre and Afterpay Arena. Afterpay Arena completed under the corrected parser and Factory Theatre completed from a saved checkpoint. State Theatre completed its own byte-checked pilot and collected 19 performances in its full check.
 
 | Source coverage | Venues or providers |
 | --- | --- |
-| Access restriction | Oxford Art Factory and its Moshtix feed returned HTTP 403. City Recital Hall's structured listing path is disallowed by robots rules, and its ticket site presents an access challenge. |
-| Active venue awaiting a verified adapter or ticketing source | Hordern Pavilion (JavaScript catalogue and AXS), LazyBones Lounge, The Chippo Hotel, The Duke of Enmore, The Lansdowne and The Vanguard. |
-| Coverage under review | Accor Stadium, Liberty Hall, Metro Social, Petersham Bowling Club, State Theatre and The Red Rattler. |
+| Access restriction | Oxford Art Factory and its Moshtix feed returned HTTP 403. LazyBones Lounge's official Moshtix feed also returned HTTP 403. City Recital Hall's structured listing path is disallowed by robots rules, and its ticket site presents an access challenge. |
+| Active venue awaiting a verified adapter or ticketing source | Hordern Pavilion (JavaScript catalogue and AXS), The Chippo Hotel, The Duke of Enmore, The Lansdowne and The Vanguard. |
+| Coverage under review | Accor Stadium, Liberty Hall, Metro Social, Petersham Bowling Club and The Red Rattler. |
 | Historical | The Lady Hampshire and MoshPit Bar. |
 
 Direct ticketing coverage currently consists of Crowbar Sydney's branded Oztix calendar. Other ticketing rows include link-only providers and candidates awaiting access or confirmation. Review `sources.review` for the reason on each row before enabling it.
 
-The hosted pilot checked Enmore Theatre (HTML), Roundhouse (embedded dynamic listing data) and Crowbar Sydney (Oztix). Each pilot page was written to private Storage, read back, decompressed and verified by SHA-256. The fresh rerun saw 14 listings across five pages and created zero events. The shared personal workspace kept the same revision and data fingerprint. The owner could read the discovered catalogue and their personal workspace, and another authenticated account could read neither.
+The hosted pilot checked Enmore Theatre (HTML), Roundhouse (embedded dynamic listing data) and Crowbar Sydney (Oztix). Each pilot page was written to private Storage, read back, decompressed and verified by SHA-256. The rerun on deployed Edge Function revision 8 saw 14 listings across five pages and created zero events. The shared personal workspace kept the same revision and data fingerprint. The owner could read the discovered catalogue and their personal workspace, and another authenticated account could read neither. The rollback-only SQL test in `supabase/tests/mosh_collection.sql` exercises matching across venue and ticketing sources, conflict reporting, completed-run replay and preservation of an event's status when it disappears from a listing.
 
 ## Run and schedule
 
@@ -49,14 +49,14 @@ select id, kind, url, enabled, review from mosh_collection.sources order by venu
 
 For a queued or expired-lease running source, an operator can call `public.mosh_collection_dispatch` with the existing source ID, run key and `true` to follow the stored checkpoints once any cooldown has passed. For a terminal run, resolve the recorded reason before dispatching a new `manual-` run. Never reset the archive or delete records to rerun collection.
 
-The full coverage run used roughly 480 page invocations and the private compressed archive was about 15 MB. At that rate, recurring collection is approximately 15,000 invocations and up to about 450 MB of archive bodies per 30 days if every body changes daily. Repeated content uses the same object. These are collector-only estimates and other Jesicat apps share the project's quotas. No GitHub Actions job runs the daily collector.
+The full coverage run used about 500 page invocations and the private compressed archive was about 15 MB. At that rate, recurring collection is approximately 15,000 invocations and up to about 450 MB of archive bodies per 30 days if every body changes daily. Repeated content uses the same object. These are collector-only estimates and other Jesicat apps share the project's quotas. No GitHub Actions job runs the daily collector.
 
 ## Recover personal shows
 
-The live Jesicat account workspace held 135 personal shows at revision 3. No restore or migration was applied. The connected browser was in device mode, which has its own vault. The old Tampermonkey tool, other devices and preview URLs may have separate copies.
+The live Jesicat account workspace held 135 personal shows, including 83 marked Attended, at revision 3. No restore or migration was applied. The connected browser was in device mode, which has its own vault. The old Tampermonkey tool, other devices and preview URLs may have separate copies.
 
 1. On each browser or older tool that holds shows, export a full backup first. Use the encrypted backup on Mosh Moth for a copy containing tickets. Keep the original export even if a newer backup exists.
-2. In Mosh Moth **Settings → Preview account vault**, compare the signed-in Jesicat count with the device count. This preview only reads both copies.
+2. In Mosh Moth **Settings → Preview account vault**, compare the signed-in Jesicat count with the device count. This preview only reads both copies. The preview is committed and tested, but the live Vercel deployment still presents **Check Jesicat sign-in**. That control verifies the existing account session.
 3. **Open account workspace on this device** to view the stored account shows. To bring across device-only records, choose **Preview device-vault migration**, review the counts and confirm only if they are expected. Existing account matches keep their edits. The device vault remains a separate copy.
 4. For a historic JSON backup, restore it into an isolated device vault first and verify the show count and attachments. Then use the same preview-and-merge route if that copy has missing records. Never clear the original browser's site data to diagnose a missing show.
 

@@ -196,11 +196,57 @@ function roundhouse($, page) {
   return {recognized, rows};
 }
 
+function stateTheatre($, page, detail) {
+  if (!detail) {
+    const cards = $('main .event-body').toArray();
+    return {
+      recognized: cards.length > 0,
+      detail: cards.flatMap(element => {
+        const card = $(element);
+        if (clean(card.find('img.event-type').attr('alt')).toLowerCase() !== 'concert') return [];
+        const url = canonical(card.find('h3 a').attr('href'), page);
+        return url && /^\/show-calendar\/[^/]+\/$/.test(new URL(url).pathname) ? [{url}] : [];
+      }),
+      pages: $('main a[rel="next"]').map((_, el) => canonical($(el).attr('href'), page)).get().filter(Boolean),
+    };
+  }
+
+  const sidebar = $('.show-info-tickets').first();
+  const title = $('h1').first().clone();
+  title.find('small').remove();
+  const advertised = structured($, page, true)[0];
+  const artist = advertised?.artist || clean(title.text());
+  const offers = sidebar.find('h3').filter((_, el) => /^prices:?$/i.test(clean($(el).text())))
+    .next().find('li').toArray().map(el => {
+      const match = clean($(el).text()).match(/^(.+?):\s*\$([\d,]+(?:\.\d\d)?)(?:\s|$)/);
+      return match ? {label: match[1], price: match[2].replaceAll(',', ''), currency: 'AUD'} : null;
+    }).filter(Boolean);
+  const rows = sidebar.find('.fa-calendar').toArray().map(icon => {
+    const group = $(icon).closest('ul');
+    const date = clean($(icon).parent().text()).match(/^(?:[a-z]+, )?([a-z]+) (\d{1,2}), (\d{4})$/i);
+    const time = clean(group.find('.fa-clock-o').parent().text());
+    const booking = group.parent().find('a.btn-yellow').first();
+    const href = booking.attr('href');
+    const ticket = href?.replace(/^http:\/\/(www\.ticketmaster\.com\.au\/)/i, 'https://$1');
+    const label = clean(booking.text());
+    return {
+      url: page, artist, venue: 'State Theatre', ticket,
+      date: date ? `${date[2]} ${date[1]} ${date[3]}${time ? ' ' + time : ''}` : '',
+      availability: /sold out|waitlist|available/i.test(label) ? label : null,
+      status: /cancelled/i.test(label) ? 'EventCancelled' : null,
+      offers,
+    };
+  });
+  return {recognized: !!artist && rows.length > 0, rows};
+}
+
 export function extract(body, page, adapter, today, options = {}) {
   const $ = load(body);
   let result = {rows: [], pages: [], recognized: false, detail: []};
   if (adapter === 'moshtix-rss' || adapter === 'venue-feed') {
     result = {...result, ...moshtixFeed(body)};
+  } else if (adapter === 'state' || adapter === 'state-detail') {
+    result = {...result, ...stateTheatre($, page, adapter === 'state-detail')};
   } else if (adapter === 'century') {
     const cards = $('a.evt-card[data-item-id]').toArray();
     result.recognized = cards.length > 0;
