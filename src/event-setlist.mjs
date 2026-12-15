@@ -39,6 +39,28 @@ export function playlistRows(value, defaultAct = '') {
     spotifySearch: 'https://open.spotify.com/search/' + encodeURIComponent(`${song.title} ${song.coverArtist || song.act}`)}));
 }
 
+export function formatSetlistFmCandidate(candidate) {
+  const artist=line(candidate?.artist?.name);
+  const sets=Array.isArray(candidate?.sets?.set)?candidate.sets.set:[];
+  if(!artist)throw Error('The sourced setlist has no artist.');
+  const lines=[];
+  for(const set of sets){
+    const songs=Array.isArray(set?.song)?set.song:[];
+    const titles=songs.map(song=>{
+      const title=line(song?.name);
+      return title+(song?.cover?.name?` (cover: ${line(song.cover.name)})`:'');
+    }).filter(Boolean);
+    if(!titles.length)continue;
+    if(!lines.length)lines.push(`Act: ${artist}`);
+    if(set?.encore)lines.push('Encore:');
+    lines.push(...titles);
+  }
+  if(!lines.length)throw Error('This sourced result has no songs to save.');
+  const value=lines.join('\n');
+  parseEventSetlist(value,artist);
+  return value;
+}
+
 export function reviewSpotifyTracks(setlist, links, defaultAct = '') {
   const songs=playlistRows(setlist,defaultAct);
   const rows=String(links||'').split(/\r?\n/).map(line);
