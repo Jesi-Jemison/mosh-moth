@@ -653,12 +653,15 @@ function bindForms(){
  $('#search-shows')?.addEventListener('input',ev=>{query=ev.target.value;$('#show-results').innerHTML=showResults();});
  $('#sort-shows')?.addEventListener('change',ev=>{sort=ev.target.value;$('#show-results').innerHTML=showResults();});
  $('#dashboard-year')?.addEventListener('change',ev=>{dashboardYear=ev.target.value;render();});
- $('#load-catalogue')?.addEventListener('click',async()=>{
+ let catalogueCursor=null;
+ $('#load-catalogue')?.addEventListener('click',async event=>{
+  const trigger=event.currentTarget;trigger.disabled=true;
   const box=$('#catalogue-results');box.textContent='Loading official listings…';
   try{const info=await vault.accountInfo();if(!info.accountId)throw Error('Sign in to Jesicat in Settings to browse the catalogue.');
-   const data=await catalogueRequest({action:'mosh-catalogue',accountId:info.accountId});
+   const data=await catalogueRequest({action:'mosh-catalogue',accountId:info.accountId,afterEvent:catalogueCursor});
+   const rows=data.events||[];catalogueCursor=rows.length===100?rows.at(-1).id:null;trigger.textContent=catalogueCursor?'Next 100 shows':'Reload upcoming shows';
    discovery=(data.events||[]).map(row=>{const l=row.listings?.[0]||{},v=venueRegister.find(v=>v.id===row.venue_id);return {artist:l.artist||'Untitled event',date:row.local_date||'',time:row.local_time||'',venue:v?.name||row.venue_id,city:v?.city||'Sydney',source:'Official venue catalogue',sourceUrl:l.url||'',ticketUrl:l.url||'',checkedAt:l.checked||'',info:row.match_issue||''};}); box.innerHTML=(data.events||[]).map((row,index)=>{const listing=row.listings?.[0]||{};return '<article class="panel"><h3>'+e(listing.artist||'Untitled event')+'</h3><p>'+e(row.local_date||'')+' · '+e(row.local_time||'')+'</p><p>'+e(row.match_issue||'')+'</p>'+external(listing.url,'View official listing','secondary')+button('Save show','save-discovered','primary',`data-index="${index}"`)+'</article>';}).join('')||'<p>No upcoming collected listings available.</p>';
-  }catch(err){box.textContent=err.message;}
+  }catch(err){box.textContent=err.message;}finally{trigger.disabled=false;}
  });
  $('#hunt-form')?.addEventListener('submit',event=>{
   event.preventDefault();
