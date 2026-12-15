@@ -510,7 +510,7 @@ function huntPage(){
  const city=state.settings.defaultCity;
  const venues=venueRegister.filter(venue=>venue.status!=='closed'&&venue.status!=='inactive'&&(venue.events||venue.website));
  return pageTitle('','Discover upcoming shows','Find gigs on ticketing sites and venue calendars, then save them to your vault.',button('Add a show','add','primary'))+
- `<section class="panel"><h2>Official venue discoveries</h2><p>Browse collected listings from official sources. Saving a show is your choice.</p><button type="button" id="load-catalogue">Load upcoming shows</button><div id="catalogue-results" aria-live="polite"></div></section><section class="panel"><h2>Search ticketing sites</h2>
+ `<section class="panel"><h2>Official venue discoveries</h2><p>Browse collected listings from official sources. Saving a show is your choice.</p><div class="button-row"><button type="button" id="load-catalogue">Load upcoming shows</button><button type="button" id="previous-catalogue" class="secondary" hidden>Previous 100</button><span id="catalogue-page" aria-live="polite"></span></div><div id="catalogue-results" aria-live="polite"></div></section><section class="panel"><h2>Search ticketing sites</h2>
  <form id="hunt-form"><div class="form-grid"><label>Artist or event<input name="query" maxlength="150"></label>
  <label>City<input name="city" value="${e(city)}" maxlength="100"></label></div>
  <button class="secondary">Find provider links</button></form><div id="hunt-results">${providerSearch('',city)}</div></section>
@@ -659,16 +659,22 @@ function bindForms(){
  $('#search-shows')?.addEventListener('input',ev=>{query=ev.target.value;$('#show-results').innerHTML=showResults();});
  $('#sort-shows')?.addEventListener('change',ev=>{sort=ev.target.value;$('#show-results').innerHTML=showResults();});
  $('#dashboard-year')?.addEventListener('change',ev=>{dashboardYear=ev.target.value;render();});
- let catalogueCursor=null;
- $('#load-catalogue')?.addEventListener('click',async event=>{
-  const trigger=event.currentTarget;trigger.disabled=true;
+ let catalogueCursors=[null],cataloguePage=0,catalogueHasNext=false;
+ async function loadCatalogue(page){
+  const trigger=$('#load-catalogue'),previous=$('#previous-catalogue');trigger.disabled=true;previous.disabled=true;
   const box=$('#catalogue-results');box.textContent='Loading official listings…';
   try{const info=await vault.accountInfo();if(!info.accountId)throw Error('Sign in to Jesicat in Settings to browse the catalogue.');
-   const data=await catalogueRequest({action:'mosh-catalogue',accountId:info.accountId,afterEvent:catalogueCursor});
-   const rows=data.events||[];catalogueCursor=rows.length===100?rows.at(-1).id:null;trigger.textContent=catalogueCursor?'Next 100 shows':'Reload upcoming shows';
+   const data=await catalogueRequest({action:'mosh-catalogue',accountId:info.accountId,afterEvent:catalogueCursors[page]});
+   const rows=data.events||[];cataloguePage=page;catalogueHasNext=rows.length===100;
+   catalogueCursors=catalogueCursors.slice(0,page+1);
+   if(catalogueHasNext)catalogueCursors.push(rows.at(-1).id);
+   trigger.textContent=catalogueHasNext?'Next 100 shows':'Reload upcoming shows';
+   previous.hidden=page===0;$('#catalogue-page').textContent=rows.length?`Page ${page+1} · shows ${page*100+1}–${page*100+rows.length}`:'No more shows';
    discovery=(data.events||[]).map(row=>{const l=row.listings?.[0]||{},v=venueRegister.find(v=>v.id===row.venue_id);return {artist:l.artist||'Untitled event',date:row.local_date||'',time:row.local_time||'',venue:v?.name||row.venue_id,city:v?.city||'Sydney',source:'Official venue catalogue',sourceUrl:l.url||'',ticketUrl:l.url||'',checkedAt:l.checked||'',info:row.match_issue||''};}); box.innerHTML=(data.events||[]).map((row,index)=>{const listing=row.listings?.[0]||{};return '<article class="panel"><h3>'+e(listing.artist||'Untitled event')+'</h3><p>'+e(row.local_date||'')+' · '+e(row.local_time||'')+'</p><p>'+e(row.match_issue||'')+'</p>'+external(listing.url,'View official listing','secondary')+button('Save show','save-discovered','primary',`data-index="${index}"`)+'</article>';}).join('')||'<p>No upcoming collected listings available.</p>';
-  }catch(err){box.textContent=err.message;}finally{trigger.disabled=false;}
- });
+  }catch(err){box.textContent=err.message;}finally{trigger.disabled=false;previous.disabled=false;}
+ }
+ $('#load-catalogue')?.addEventListener('click',()=>loadCatalogue(catalogueHasNext?cataloguePage+1:0));
+ $('#previous-catalogue')?.addEventListener('click',()=>loadCatalogue(Math.max(0,cataloguePage-1)));
  $('#hunt-form')?.addEventListener('submit',event=>{
   event.preventDefault();
   const form=new FormData(event.target);
