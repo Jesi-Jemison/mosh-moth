@@ -23,4 +23,6 @@ npm run build
 
 The Vercel handlers are in `api/`. Optional server configuration is documented in `.env.example`. Ticketmaster search depends on an approved provider key. Moth Dispatch delivery and public signup are currently inactive.
 
+The daily official-source collector runs on Jesicat Platform. See the [collector operations and vault recovery guide](docs/CONCERT_COLLECTION.md) for coverage, validation and recovery steps.
+
 See the [roadmap](ROADMAP.md) and [AI and contributor instructions](AGENTS.md).

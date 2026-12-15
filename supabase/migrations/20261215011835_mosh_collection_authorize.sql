@@ -1,0 +1,1 @@
+create or replace function public.mosh_collection_authorize(secret text) returns boolean language sql security definer set search_path='' as $$ select length($1)=64 and exists(select 1 from vault.decrypted_secrets v where v.name='mosh_collection_token' and v.decrypted_secret=$1); $$;

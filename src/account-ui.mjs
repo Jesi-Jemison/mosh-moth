@@ -1,9 +1,10 @@
 import {escapeHtml as e,posterMarkup,previewAudit,applyAudit,normaliseMemory} from './memories.mjs';
 import {uid} from './data.mjs';
+import {cloudState,migrationPreview} from './sync-core.mjs';
 const button=(label,action)=>`<button type="button" class="secondary" data-cloud="${action}">${label}</button>`;
 export function accountPanel(vault){
  const account=vault.scope!=='device';
- return `<section class="panel full"><h2>Jesicat account &amp; device sync</h2><p>Your original device vault stays separate. Opening an account does not upload this device's shows.</p><p id="cloud-status" role="status">${e(vault.status)}</p>${account?`<p>Account workspace: ${e(vault.scope)}</p><div class="stack">${button('Sync now','sync')}${button('Preview device-vault migration','migrate')}${button('Review conflicts','conflicts')}${button('Download all files for offline use','files')}${button('Close account workspace','device')}</div><label><input id="bullet-consent" type="checkbox" ${vault.value.state.settings.bulletEnabled?'checked':''}> Allow Bullet on this Jesicat account to read concert details and reviewed setlists</label><p class="footnote">Ticket files, booking references and personal notes are never sent to Bullet. Select concerts in Bullet after enabling this permission.</p>`:`<div class="stack"><a class="secondary" href="https://hyper.jesicat.online/settings" target="_blank" rel="noopener noreferrer">Sign in / sign out in Jesicat account settings ↗</a>${button('Check Jesicat sign-in','check')}${button('Open account workspace on this device','open')}</div>`}<p class="footnote">Offline edits are saved on this device and sync when reconnected. A conflict pauses sync until you choose which version to keep. Closing an account hides its cache; signing out of Jesicat takes effect at the next account check.</p></section>`;
+ return `<section class="panel full"><h2>Jesicat account &amp; device sync</h2><p>Your original device vault stays separate. Opening an account does not upload this device's shows.</p><p id="cloud-status" role="status">${e(vault.status)}</p>${account?`<p>Account workspace: ${e(vault.scope)}</p><div class="stack">${button('Sync now','sync')}${button('Preview device-vault migration','migrate')}${button('Review conflicts','conflicts')}${button('Download all files for offline use','files')}${button('Close account workspace','device')}</div><label><input id="bullet-consent" type="checkbox" ${vault.value.state.settings.bulletEnabled?'checked':''}> Allow Bullet on this Jesicat account to read concert details and reviewed setlists</label><p class="footnote">Ticket files, booking references and personal notes are never sent to Bullet. Select concerts in Bullet after enabling this permission.</p>`:`<div class="stack"><a class="secondary" href="https://hyper.jesicat.online/settings" target="_blank" rel="noopener noreferrer">Sign in / sign out in Jesicat account settings ↗</a>${button('Preview account vault','check')}${button('Open account workspace on this device','open')}</div>`}<p class="footnote">Offline edits are saved on this device and sync when reconnected. A conflict pauses sync until you choose which version to keep. Closing an account hides its cache; signing out of Jesicat takes effect at the next account check.</p></section>`;
 }
 export function installAccountUI({vault,getState,getTickets,commit,openModal,closeModal,modalHead,render,toast,download}){
  const run=async(fn)=>{try{await fn();render();}catch(err){toast(err.message);}};
@@ -15,7 +16,18 @@ export function installAccountUI({vault,getState,getTickets,commit,openModal,clo
   const control=event.target.closest('[data-cloud]');if(!control)return;
   control.disabled=true;const action=control.dataset.cloud;
   await run(async()=>{
-   if(action==='check'){const info=await vault.accountInfo();toast(info.accountId?'Jesicat sign-in found. Open the account workspace to sync.':'Sign in through Jesicat account settings first.');}
+   if(action==='check'){
+    const info=await vault.accountInfo();
+    if(!info.accountId){toast('Sign in through Jesicat account settings first.');return;}
+    const account=cloudState(info.data||{vault:[],watchlist:[]});
+    const device=getState();
+    const preview=migrationPreview(account,device);
+    openModal(modalHead('Preview vault recovery')+
+      `<p>Jesicat account shows: ${account.vault.length} · Files: ${account.assets.length}.</p>`+
+      `<p>Device shows: ${device.vault.length} · Files: ${getTickets().length}.</p>`+
+      `<p>A device migration would add ${preview.added} shows and keep ${preview.skipped} existing account matches.</p>`+
+      '<p>This preview reads both copies. Open the account workspace to view its shows. To bring device-only shows across, back up this device first and use Preview device-vault migration.</p>');
+   }
    if(action==='open'){await vault.useAccount();localStorage.setItem('mosh.account.workspace',vault.scope);}
    if(action==='device'){await vault.useDevice();localStorage.removeItem('mosh.account.workspace');closeModal();}
    if(action==='sync')await vault.sync();

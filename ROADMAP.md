@@ -7,6 +7,8 @@
 - Month, week and list calendars, independent intentions, decision groups, conflicts and availability.
 - File exports and revocable hosted ICS, RSS and JSON feeds. Private feeds use explicit publication and manual snapshot refresh.
 - Device exports, encrypted backups and private Jesicat account support.
+- Daily official-source collection on Jesicat Platform, with archived evidence and a separate signed-in catalogue RPC. See the [operations guide](docs/CONCERT_COLLECTION.md) for current coverage.
+- Read-only account vault preview in Settings for comparing device and account copies before recovery.
 - Dispatch database support for confirmation, unsubscribe and deduplicated delivery. Public signup and outbound delivery are inactive.
 
 ## In progress
@@ -14,6 +16,7 @@
 - Verify refresh and cancellation in native calendar clients and confirm supported subscription instructions.
 - Add consent-based invitations and linked companions with owner and recipient acceptance checks.
 - Complete Dispatch signup and test one approved recipient once the sender and provider are ready.
+- Finish provider access and adapters for the remaining venue register, then connect the collected catalogue to Hunt. Hunt's on-demand Ticketmaster search is separate.
 - Continue venue curation, Locus canonical IDs and source attribution for richer listings.
 - Verify approved off-device backups and recovery while preserving the local wallet.
 

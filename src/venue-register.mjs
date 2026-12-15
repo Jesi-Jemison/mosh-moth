@@ -1,4 +1,4 @@
-// Owner-approved monitoring candidates in docs/DISCOVERY_AUTOMATION.md.
+// Owner-approved monitoring candidates in docs/CONCERT_COLLECTION.md.
 // Add verified metadata separately. Inclusion does not enable monitoring.
 const candidates = [
   ['vanguard', 'The Vanguard'],

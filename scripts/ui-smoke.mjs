@@ -20,6 +20,23 @@ const route=async name=>{w.location.hash=name;await tick();};
 for(const name of ['shows','wallet','calendar','venues','hunt','log','watch','settings','roadmap']){await route(name);assert.ok(w.document.querySelector('main h1'),name);assert.ok(!w.document.querySelector('.fatal'),name);}
 await route('settings');assert.ok(w.document.querySelector('[data-cloud="open"]'));
 click('[data-cloud="check"]');await tick();assert.match(w.document.querySelector('#toast').textContent,/Sign in/);
+const deviceFetch=w.fetch;
+let recoveryReads=0;
+w.fetch=async(input,options)=>{
+ assert.equal(options.method,undefined);
+ assert.equal(options.credentials,'include');
+ recoveryReads++;
+ return Response.json({accountId:'synthetic-owner',revision:3,data:{
+  vault:[{id:'existing-show',artist:'Synthetic account show',date:'2025-01-01'}],watchlist:[],assets:[],
+ }});
+};
+click('[data-cloud="check"]');await tick();
+assert.match(w.document.querySelector('#modal').textContent,/Jesicat account shows: 1\b/);
+assert.match(w.document.querySelector('#modal').textContent,/Device shows: 0\b/);
+assert.equal(recoveryReads,1);
+assert.equal(w.localStorage.getItem('mosh.account.workspace'),null);
+click('#modal [data-action="close"]');
+w.fetch=deviceFetch;
 await route('shows');click('[data-action="add"]');const form=w.document.querySelector('#gig-form');assert.ok(form);
 form.elements.artist.value='Synthetic UI Band';form.elements.date.value='2025-01-02';form.elements.venue.value='Synthetic Hall';form.elements.status.value='Attended';
 form.requestSubmit(form.querySelector('button.primary'));await tick();await tick();
