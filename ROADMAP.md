@@ -3,6 +3,7 @@
 ## Available in 0.1
 
 - Show capture, watchlist, ticket wallet, gig log, attendance and private media.
+- Event setlist editor with acts, covers and encores; advertised/actual set times; ordered Spotify track review and event/poster playlist links.
 - Australian city and venue discovery, approved venue records, private placements and Jesi Spot preferences.
 - Month, week and list calendars, independent intentions, decision groups, conflicts and availability.
 - File exports and revocable hosted ICS, RSS and JSON feeds. Private feeds use explicit publication and manual snapshot refresh.
@@ -12,6 +13,8 @@
 - Dispatch database support for confirmation, unsubscribe and deduplicated delivery. Public signup and outbound delivery are inactive.
 
 ## In progress
+
+- Register a Spotify developer application and exact production redirect URI; implement user PKCE authorization and private playlist creation from the reviewed track list. Track review currently uses manually pasted Spotify track links; unmatched songs remain visible.
 
 - Verify refresh and cancellation in native calendar clients and confirm supported subscription instructions.
 - Add consent-based invitations and linked companions with owner and recipient acceptance checks.
